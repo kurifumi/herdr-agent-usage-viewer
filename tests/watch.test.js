@@ -5,9 +5,9 @@ import { applyResults, providersToRun, parseWatch } from "../mods/agent-usage-vi
 const usage = { groups: [], description: "" };
 
 test("providersToRun: 止めた提供元は実行しない（自動判定でも）", () => {
-  assert.deepEqual(providersToRun(null, { antigravity: false }), ["claude"]);
+  assert.deepEqual(providersToRun(null, { antigravity: false }), ["claude", "copilot"]);
   assert.deepEqual(providersToRun(["antigravity", "claude"], { antigravity: false }), ["claude"]);
-  assert.deepEqual(providersToRun(null, {}), ["claude", "antigravity"]);
+  assert.deepEqual(providersToRun(null, {}), ["claude", "antigravity", "copilot"]);
   assert.deepEqual(providersToRun(["claude"], { claude: false }), []);
 });
 

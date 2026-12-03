@@ -2,7 +2,7 @@
 
 English | [日本語](README.ja.md)
 
-A [Herdr](https://herdr.dev) mod that keeps your Claude Code and Antigravity usage in the footer.
+A [Herdr](https://herdr.dev) mod that keeps your Claude Code, Antigravity and GitHub Copilot usage in the footer.
 Simple by design: a usage bar in your footer, the details in a pane.
 
 ![Usage Bar & Pane](preview.png)
@@ -14,7 +14,7 @@ Simple by design: a usage bar in your footer, the details in a pane.
 ### 📊 Usage at a glance in the footer
 ![Footer](preview-footer.png)
 
-Shows the weekly (Wk) and 5-hour (5h) usage and their reset times, all the time.
+Shows the weekly (Wk) and 5-hour (5h) usage, or the monthly (Mo) one for Copilot, and their reset times, all the time.
 Click the footer to open the **Usage panel** with the details.
 
 <img src="preview-panel.png" alt="Usage panel" width="340">
@@ -39,9 +39,10 @@ All it takes is copying a folder and adding two entries to your layout.
 ## 📋 Requirements
 
 - [Herdr](https://herdr.dev)
-- One or both of these CLIs, logged in:
+- One or more of these CLIs, logged in:
   - `claude`: logged in with a subscription (an API key has no usage to show)
   - `agy`
+  - `copilot`: also needs the [GitHub CLI](https://cli.github.com) (`gh`), logged in with the same GitHub account
 
 ## 🚀 Install
 
@@ -87,7 +88,7 @@ In your own layout (e.g. `~/.config/herdr-app/layouts/my-main.json`), add these 
 To fix which CLIs are shown, create `~/.config/herdr-app/mods/agent-usage-viewer/config.json`:
 
 ```json
-{ "providers": ["claude", "antigravity"] }
+{ "providers": ["claude", "antigravity", "copilot"] }
 ```
 
 Without it, every installed CLI is shown.
@@ -98,6 +99,9 @@ The mod reads usage by running these commands on a timer. Network access happens
 
 - `claude -p /usage --output-format json --no-session-persistence --strict-mcp-config --setting-sources ""`
 - `agy -p /usage --output-format json`
+- `copilot --version` (once, to see whether Copilot CLI is installed), then `gh api /copilot_internal/user`
+
+> ⚠️ Copilot CLI cannot print its usage without starting a session, so the mod reads the premium-request quota (the "Plan" line of Copilot's `/usage`) from GitHub through `gh`. This endpoint is not a public API: a change on GitHub's side may break it. It uses no premium requests.
 
 ## 🛠️ Development
 

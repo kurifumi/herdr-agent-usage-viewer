@@ -26,6 +26,6 @@ test("PROVIDERS: Claude のコマンド引数と表示情報", () => {
   assert.equal(PROVIDERS.antigravity.bin, "agy");
   assert.equal(PROVIDERS.antigravity.label, "Antigravity");
   assert.equal(PROVIDERS.antigravity.icon, "icons/antigravity.svg");
-  assert.deepEqual(PROVIDER_ORDER, ["claude", "antigravity"]);
+  assert.deepEqual(PROVIDER_ORDER, ["claude", "antigravity", "copilot"]);
   assert.equal(typeof PROVIDERS.claude.parse, "function");
 });

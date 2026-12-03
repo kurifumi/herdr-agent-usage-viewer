@@ -6,6 +6,7 @@ test("FOOTER_DEFAULTS: 今の見た目（7d はリセットなし、5h はリセ
   assert.deepEqual(FOOTER_DEFAULTS, {
     weekly: { show: true, label: true, percent: true, reset: false },
     fiveHour: { show: true, label: true, percent: true, reset: true },
+    monthly: { show: true, label: true, percent: true, reset: false },
   });
 });
 
@@ -14,6 +15,7 @@ test("parseFooterPrefs: 保存値を既定値に重ね、真偽値以外は無�
   assert.deepEqual(parseFooterPrefs({ weekly: { reset: true }, fiveHour: { show: false, percent: "no" } }), {
     weekly: { show: true, label: true, percent: true, reset: true },
     fiveHour: { show: false, label: true, percent: true, reset: true },
+    monthly: { show: true, label: true, percent: true, reset: false },
     style: "bar",
     resetMode: "clock",
   });

@@ -41,8 +41,8 @@ test("orderBuckets: モデル別の枠（Current week (Fable)）は一番下に"
 });
 
 test("rowLabel: 知らない枠は名前、名前もなければ枠の文字", () => {
-  assert.equal(rowLabel({ window: "monthly", name: "Monthly Limit" }, g("X"), 0), "Monthly Limit");
-  assert.equal(rowLabel({ window: "monthly", name: "" }, g("X"), 0), "monthly");
+  assert.equal(rowLabel({ window: "yearly", name: "Yearly Limit" }, g("X"), 0), "Yearly Limit");
+  assert.equal(rowLabel({ window: "yearly", name: "" }, g("X"), 0), "yearly");
 });
 
 test("paceFraction: 枠の期間のうち経過した割合（0〜1）", () => {
@@ -58,7 +58,7 @@ test("paceFraction: 枠の期間のうち経過した割合（0〜1）", () => {
 
 test("paceFraction: 枠の長さかリセット時刻が不明なら null", () => {
   const now = new Date("2026-12-03T22:00:00+09:00");
-  assert.equal(paceFraction({ window: "monthly", resetTime: "2026-12-04T00:00:00+09:00" }, now), null);
+  assert.equal(paceFraction({ window: "yearly", resetTime: "2026-12-04T00:00:00+09:00" }, now), null);
   assert.equal(paceFraction({ window: "5h", resetTime: null }, now), null);
 });
 

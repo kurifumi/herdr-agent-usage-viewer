@@ -63,6 +63,39 @@ export function parseAgyUsage(stdout) {
 }
 
 /**
+ * Parses `gh api /copilot_internal/user` (the same data Copilot's own /usage shows as "Plan").
+ * The premium-request quota is one monthly window; unlimited quotas are left out.
+ */
+export function parseCopilotUsage(stdout) {
+  const data = parseJsonAfterNoise(stdout);
+  const snapshots = data?.quota_snapshots;
+  if (!snapshots || typeof snapshots !== "object") return null;
+  // A missing or unreadable quota is a failed fetch (null), so cached values are kept.
+  // Only an explicitly unlimited quota is a successful result with no rows.
+  const q = snapshots.premium_interactions;
+  if (!q || typeof q !== "object") return null;
+  const buckets = [];
+  if (q.unlimited !== true) {
+    const remaining =
+      typeof q.percent_remaining === "number" && Number.isFinite(q.percent_remaining)
+        ? q.percent_remaining / 100
+        : typeof q.remaining === "number" && typeof q.entitlement === "number" && q.entitlement > 0
+          ? q.remaining / q.entitlement
+          : null;
+    if (remaining === null) return null;
+    buckets.push({
+      id: "copilot-monthly",
+      name: "Monthly",
+      description: "",
+      window: "monthly",
+      remaining,
+      resetTime: typeof data.quota_reset_date_utc === "string" ? data.quota_reset_date_utc : null,
+    });
+  }
+  return { groups: [{ name: "Copilot", description: "", buckets }] };
+}
+
+/**
  * Parses a Claude Code reset phrase ("Dec 4 at 12:19am", "11pm") as local time.
  * Without a date: today, or tomorrow if already past. With a date: this year,
  * or next year if more than a day in the past.
@@ -123,6 +156,7 @@ export function footerBuckets(groups) {
   return {
     weekly: weeklies.find((b) => b.id === "claude-week" || b.id === "gemini-weekly") ?? weeklies[0] ?? null,
     fiveHour: buckets.find((b) => b.window === "5h") ?? null,
+    monthly: buckets.find((b) => b.window === "monthly") ?? null,
   };
 }
 
@@ -132,9 +166,9 @@ export function footerBuckets(groups) {
  * stale: the last refresh failed, so the numbers are old.
  */
 export function footerView(entry, now = new Date()) {
-  const { weekly, fiveHour } = footerBuckets(entry?.usage?.groups);
+  const { weekly, fiveHour, monthly } = footerBuckets(entry?.usage?.groups);
   const live = (b) => (isBucketLive(b, now) ? b : null);
-  return { weekly: live(weekly), fiveHour: live(fiveHour), stale: entry?.error === "failed" };
+  return { weekly: live(weekly), fiveHour: live(fiveHour), monthly: live(monthly), stale: entry?.error === "failed" };
 }
 
 /** False once a bucket's reset time has passed: its cached value is no longer true. Unknown reset = live. */
@@ -201,7 +235,11 @@ export function formatClock(ms) {
 
 const USAGE_ARGS = ["-p", "/usage", "--output-format", "json"];
 
-/** Supported providers. `bin` is tried on PATH, then at ~/.local/bin/<bin>. */
+/**
+ * Supported providers. `bin` is tried on PATH, then at ~/.local/bin/<bin>.
+ * `detect`: when set, the provider counts as installed only if this CLI runs (`--version`).
+ * `windows`: the footer windows the provider has (weekly / fiveHour / monthly).
+ */
 export const PROVIDERS = {
   claude: {
     id: "claude",
@@ -212,6 +250,7 @@ export const PROVIDERS = {
     // (--bare is not usable: it switches /usage to API-cost output.)
     args: [...USAGE_ARGS, "--no-session-persistence", "--strict-mcp-config", "--setting-sources", ""],
     parse: (stdout) => parseClaudeUsage(stdout),
+    windows: ["weekly", "fiveHour"],
   },
   antigravity: {
     id: "antigravity",
@@ -220,10 +259,24 @@ export const PROVIDERS = {
     bin: "agy",
     args: USAGE_ARGS,
     parse: (stdout) => parseAgyUsage(stdout),
+    windows: ["weekly", "fiveHour"],
+  },
+  copilot: {
+    id: "copilot",
+    label: "Copilot",
+    icon: "icons/copilot.svg",
+    // Copilot CLI has no non-interactive /usage, so read the quota GitHub serves to Copilot
+    // clients through the GitHub CLI. This endpoint is not a public API and may change.
+    bin: "gh",
+    args: ["api", "/copilot_internal/user"],
+    detect: "copilot",
+    tint: true, // Herdr's copilot.svg is a one-colour glyph (currentColor)
+    parse: (stdout) => parseCopilotUsage(stdout),
+    windows: ["monthly"],
   },
 };
 
-export const PROVIDER_ORDER = ["claude", "antigravity"];
+export const PROVIDER_ORDER = ["claude", "antigravity", "copilot"];
 
 /** Reads config.json text. Returns null (= auto-detect) when missing, broken or without a known provider. */
 export function parseConfig(text) {
@@ -368,6 +421,7 @@ export function footerProviders(ids, watch) {
 export const FOOTER_DEFAULTS = {
   weekly: { show: true, label: true, percent: true, reset: false },
   fiveHour: { show: true, label: true, percent: true, reset: true },
+  monthly: { show: true, label: true, percent: true, reset: false },
 };
 
 /** Saved footer settings laid over the defaults; anything that isn't a boolean is ignored. */
@@ -466,9 +520,11 @@ export function pollDue({ lastRoundAt, oldestFetchedAt, intervalMs, now }) {
  * Panel row label: "5-hour" / "Weekly", plus " · <model>" for a model-specific window
  * ("Current week (Fable)"). Groups are shown as subheadings, not in the label.
  */
+const WINDOW_LABELS = { "5h": "5-hour", weekly: "Weekly", monthly: "Monthly" };
+
 export function rowLabel(bucket) {
   const base =
-    bucket?.window === "5h" ? "5-hour" : bucket?.window === "weekly" ? "Weekly" : bucket?.name || bucket?.window || "";
+    WINDOW_LABELS[bucket?.window] ?? (bucket?.name || bucket?.window || "");
   const parts = [base];
   const model = modelOf(bucket);
   if (model) parts.push(model);
@@ -485,9 +541,12 @@ const WINDOW_MS = { "5h": 5 * 3_600_000, weekly: 7 * 86_400_000 };
 
 /** How much of the bucket's window has passed (0–1), for the pace mark; null if unknown. */
 export function paceFraction(bucket, now = new Date()) {
-  const len = WINDOW_MS[bucket?.window];
   const reset = bucket?.resetTime ? new Date(bucket.resetTime).getTime() : NaN;
-  if (!len || !Number.isFinite(reset)) return null;
+  if (!Number.isFinite(reset)) return null;
+  // A monthly window starts one calendar month before its reset.
+  const len =
+    bucket?.window === "monthly" ? reset - new Date(reset).setUTCMonth(new Date(reset).getUTCMonth() - 1) : WINDOW_MS[bucket?.window];
+  if (!len) return null;
   return Math.max(0, Math.min(1, 1 - (reset - now.getTime()) / len));
 }
 
@@ -500,13 +559,13 @@ export function formatResetLabel(bucket, mode, now = new Date()) {
   return formatFooterReset(bucket?.resetTime, bucket?.window !== "5h");
 }
 
-const WINDOW_RANK = { weekly: 0, "5h": 1 };
+const WINDOW_RANK = { weekly: 0, "5h": 1, monthly: 2 };
 
 /**
- * Panel row order within a group: weekly windows first, then 5-hour, then others,
+ * Panel row order within a group: weekly windows first, then 5-hour, monthly, then others,
  * and model-specific windows ("Current week (Fable)") last (stable).
  */
 export function orderBuckets(buckets) {
-  const rank = (b) => (modelOf(b) ? 3 : WINDOW_RANK[b?.window] ?? 2);
+  const rank = (b) => (modelOf(b) ? 4 : WINDOW_RANK[b?.window] ?? 3);
   return [...(buckets ?? [])].sort((a, b) => rank(a) - rank(b));
 }

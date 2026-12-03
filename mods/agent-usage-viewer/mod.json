@@ -33,6 +33,16 @@
       "title": "Usage: Resume Antigravity",
       "command": "agent-usage-viewer.resume-antigravity",
       "words": "usage resume start watch agy antigravity"
+    },
+    {
+      "title": "Usage: Pause Copilot",
+      "command": "agent-usage-viewer.pause-copilot",
+      "words": "usage pause stop watch gh github copilot"
+    },
+    {
+      "title": "Usage: Resume Copilot",
+      "command": "agent-usage-viewer.resume-copilot",
+      "words": "usage resume start watch gh github copilot"
     }
   ]
 }
