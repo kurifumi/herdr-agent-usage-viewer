@@ -205,7 +205,7 @@ const USAGE_ARGS = ["-p", "/usage", "--output-format", "json"];
 export const PROVIDERS = {
   claude: {
     id: "claude",
-    label: "Claude Code",
+    label: "Claude",
     icon: "icons/claude.svg",
     bin: "claude",
     // No session file, and no user hooks, plugins or MCP servers started on every poll.

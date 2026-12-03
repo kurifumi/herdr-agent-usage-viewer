@@ -15,12 +15,12 @@
       "words": "usage quota limit claude anthropic agy antigravity popup"
     },
     {
-      "title": "Usage: Pause Claude Code",
+      "title": "Usage: Pause Claude",
       "command": "agent-usage-viewer.pause-claude",
       "words": "usage pause stop watch claude"
     },
     {
-      "title": "Usage: Resume Claude Code",
+      "title": "Usage: Resume Claude",
       "command": "agent-usage-viewer.resume-claude",
       "words": "usage resume start watch claude"
     },

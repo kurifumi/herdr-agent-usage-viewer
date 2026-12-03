@@ -8,7 +8,7 @@ A Herdr mod that monitors Claude Code (`claude`) and Antigravity (`agy`) usage q
 
 - **Panel view (default, 360px wide, docked on the right):**
   - Rounded outer card (`10px` radius, `1px` `border`, `background` fill) matching Herdr's shipped `Files` and `Changes` panels.
-  - **Header (`42px` high, `14px` horizontal padding, bottom `1px` `border`):** provider icon (`15×15`: `icons/claude.svg` or `icons/antigravity.svg` when exactly one provider is shown, otherwise the bundled three-bar `usage.svg` tinted `muted`), bold title (`13px`, `"Usage"` in panel mode; in popup mode `"Claude Code Usage"` / `"Antigravity Usage"` for one provider, `"Agent Usage"` for several), last-fetched clock (`HH:MM:SS`, `11px`, `dim`), a `24×24` refresh icon button (`refresh.svg`, `13px`, `muted`, `hover` fill, tooltip `Refresh`; while loading the icon turns `working`, spins every `900 ms` and ignores clicks), and in popup/overlay mode a `24×24` close button (`×`).
+  - **Header (`42px` high, `14px` horizontal padding, bottom `1px` `border`):** provider icon (`15×15`: `icons/claude.svg` or `icons/antigravity.svg` when exactly one provider is shown, otherwise the bundled three-bar `usage.svg` tinted `muted`), bold title (`13px`, `"Usage"` in panel mode; in popup mode `"Claude Usage"` / `"Antigravity Usage"` for one provider, `"Agent Usage"` for several), last-fetched clock (`HH:MM:SS`, `11px`, `dim`), a `24×24` refresh icon button (`refresh.svg`, `13px`, `muted`, `hover` fill, tooltip `Refresh`; while loading the icon turns `working`, spins every `900 ms` and ignores clicks), and in popup/overlay mode a `24×24` close button (`×`).
   - **Scrollable body (`12px` horizontal and `10px` vertical padding, `10px` gap):**
     - Providers in order (config order, else `claude` then `antigravity`), each a section with no card: its heading row, an error banner if its last refresh failed, then one `24px` row per quota window. Sections are `10px` apart with a `1px` `border` line between providers. Claude Code is one group with buckets `Current session` (`5h`), `Current week (all models)` (`7d`) and one `Current week (<model>)` per model-specific line; Antigravity groups come from `agy -p /usage --output-format json` (e.g. `Gemini Models`, `Claude and GPT models`), Gemini first.
     - Each row, left to right (`10px` gap):
@@ -17,7 +17,7 @@ A Herdr mod that monitors Claude Code (`claude`) and Antigravity (`agy`) usage q
       - Percentage (`38px`, right-aligned, `12px` semibold, threshold-colored, no suffix; `--%` once the reset time has passed).
       - Time left (`52px`, right-aligned, `11px` `dim`, `formatCountdown`: `13m`, `1h 24m`, `4d 22h`; `--` when unknown).
       - Hover tooltip: `15% used · resets 12/4 00:20 (13m)` (`left` in `Remaining` mode).
-    - Error banner (`blocked` / `ansi1` text and border on `raised`), per provider: `"<Label>: Failed to refresh usage. Showing cached values."` or `"<Label>: CLI not found (<bin>)"`.
+    - Error banner (`blocked` / `ansi1` text and border on `raised`), per provider (`<Label>` is `Claude` or `Antigravity`): `"<Label>: Failed to refresh usage. Showing cached values."` or `"<Label>: CLI not found (<bin>)"`.
     - No provider at all: `"No agent CLI found (claude / agy). See README to configure providers."`
 - **Popup / overlay view (`450×480`, root `460px` high, `popover` fill):** Same header and scrollable body as the panel view, with the popup title above and a `×` close button.
 - **Compact status bar view (`props: { mode: "status" }` or `{ mode: "status-bar" }`):**
@@ -104,7 +104,7 @@ A Herdr mod that monitors Claude Code (`claude`) and Antigravity (`agy`) usage q
 
 - `herdr-app check ~/.config/herdr-app/mods/agent-usage-viewer` exits with `check passed`.
 - `npm test` passes.
-- Without `config.json`, on a machine with only `claude`: the panel shows one `Claude Code` card with `Current session`, `Current week (all models)` and any model-specific weeks, with the Claude icon in the header.
+- Without `config.json`, on a machine with only `claude`: the panel shows a `Claude` section with rows `5-hour`, `Weekly` and any `Weekly · <model>`, with the Claude icon in the header.
 - With `{ "providers": ["claude", "antigravity"] }` and no `agy`: the panel adds `Antigravity: CLI not found (agy)` and the footer shows a second pill with `not installed`.
 - On a machine with `agy`: the panel displays all model groups (`Gemini Models`, `Claude and GPT models`, etc.), progress bars, reset times, and each group's model list. The overall description `agy` returns ("Within each group, models share a weekly limit…") is not shown.
 - Clicking **Refresh** spins the indicator and updates the timestamp and bars across all open copies.

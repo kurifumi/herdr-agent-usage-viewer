@@ -20,7 +20,7 @@ test("parseConfig: なし・壊れている・有効な ID がない場合は nu
 
 test("PROVIDERS: Claude のコマンド引数と表示情報", () => {
   assert.equal(PROVIDERS.claude.bin, "claude");
-  assert.equal(PROVIDERS.claude.label, "Claude Code");
+  assert.equal(PROVIDERS.claude.label, "Claude");
   assert.equal(PROVIDERS.claude.icon, "icons/claude.svg");
   assert.deepEqual(PROVIDERS.antigravity.args, ["-p", "/usage", "--output-format", "json"]);
   assert.equal(PROVIDERS.antigravity.bin, "agy");
