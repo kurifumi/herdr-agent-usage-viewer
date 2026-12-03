@@ -1,8 +1,10 @@
-# Agent Usage Viewer
+# Usage Bar & Pane
+
+Simple by design: a usage bar in your footer, the details in a pane.
 
 A Herdr mod that monitors Claude Code (`claude`) and Antigravity (`agy`) usage quotas (5-hour and weekly windows, including per-model weekly windows) and displays them as a docked right-hand panel, a command-palette overlay popup, or a compact footer status bar. Clicking the compact bar toggles the usage panel (or opens the detail popup when the layout has no usage block); all open copies share live state and a single background poller (interval chosen in the settings view, default 60 s). Which providers are shown is set in `config.json` next to `main.js`; without it, every installed CLI is shown.
 
-![Agent Usage Viewer](preview.png)
+![Usage Bar & Pane](preview.png)
 
 ## What you see
 
@@ -64,12 +66,12 @@ A Herdr mod that monitors Claude Code (`claude`) and Antigravity (`agy`) usage q
   - The stock `tabs` mod remembers the open panel per space only for `files` / `changes`: switching spaces closes the usage panel.
   - Clicking **Refresh** requests a forced refresh (`10s` throttle bypassed) on the leader copy and spins the refresh icon (`900 ms` rotation).
   - Clicking `×`, pressing `Esc`, or clicking outside closes the popup.
-  - Opening `"Agent Usage Viewer"` from the command palette launches the mod as an overlay.
+  - Opening `"Usage Bar & Pane"` from the command palette launches the mod as an overlay.
 
 ## Built from
 
 - **Mod folder:** `mods/agent-usage-viewer/`
-  - `mod.json`: `"place": "none"` (no automatic split; the layout places it), with two `"palette"` entries: `Toggle Usage panel` (`agent-usage-viewer.toggle-panel`) and `Agent Usage Viewer` (`mod.open { "name": "agent-usage-viewer" }`, the popup).
+  - `mod.json`: `"place": "none"` (no automatic split; the layout places it), with two `"palette"` entries: `Toggle Usage panel` (`agent-usage-viewer.toggle-panel`) and `Usage Bar & Pane` (`mod.open { "name": "agent-usage-viewer" }`, the popup).
   - Layout: `{ "id": "usage", "type": "block", "content": { "mod": "agent-usage-viewer", "props": { "panel": true } } }` in `panel-body`, and the `status` block's content replaced by `{ "mod": "agent-usage-viewer", "props": { "mode": "status-bar" } }`.
   - `model.js`: pure logic with no herdr imports, tested by `npm test` (`tests/`): CLI parsing (`parseClaudeUsage`, `parseClaudeReset`, `parseAgyUsage`, `normalizeUsage`, `classifyExecError`), providers and config (`PROVIDERS`, `PROVIDER_ORDER`, `parseConfig`, `applyResults`, `providersToRun`), polling (`oldestFetchedAt`, `pollDue`, `POLL_OPTIONS`, `parsePollMs`), what to show (`footerBuckets`, `footerView`, `isBucketLive`, `severity`, `panelToggle`), settings (`parseWatch`, `parseOrder`, `orderProviders`, `moveProvider`, `mergeOrder`, `parseFooterPrefs`, `setFooterPref`, `setFooterField`, `parsePercentMode`) and the percent/time formatters.
   - `config.example.json`: `{ "providers": ["claude"] }`; the real `config.json` is git-ignored.
@@ -109,6 +111,6 @@ A Herdr mod that monitors Claude Code (`claude`) and Antigravity (`agy`) usage q
 - On a machine with `agy`: the panel displays all model groups (`Gemini Models`, `Claude and GPT models`, etc.), progress bars, reset times, and each group's model list. The overall description `agy` returns ("Within each group, models share a weekly limit…") is not shown.
 - Clicking **Refresh** spins the indicator and updates the timestamp and bars across all open copies.
 - Clicking the footer pill opens the usage panel where Files / Changes show, highlights the pill, and a second click hides it; **Toggle Usage panel** in the palette does the same.
-- Without a `usage` block in the layout, clicking the compact bar (or running **Agent Usage Viewer** from the command palette) opens a full-height (`460px`) scrollable detail popup that closes via `×`, `Esc`, or outside click.
+- Without a `usage` block in the layout, clicking the compact bar (or running **Usage Bar & Pane** from the command palette) opens a full-height (`460px`) scrollable detail popup that closes via `×`, `Esc`, or outside click.
 - Hiding and re-showing the Herdr window after longer than the chosen interval resumes automatic polling without locking the refresh state.
 - With a CLI that fails (e.g. logged out), it is run once per chosen interval, not every 10 s.

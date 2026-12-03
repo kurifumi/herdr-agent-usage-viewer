@@ -23,7 +23,7 @@ Issue や事前の相談は不要です。そのまま PR を出してくださ�
 
 ## 💡 機能の要望：まず Issue へ
 
-ほしい機能とその理由を [Issue](https://github.com/kurifumi/herdr-agent-usage-viewer/issues) に書いてください。
+ほしい機能とその理由を [Issue](https://github.com/kurifumi/herdr-usage-bar-and-pane/issues) に書いてください。
 対応することもありますが、上の方針から外れるものは、基本的に見送ります。
 
 ## 🛠️ PR の出し方

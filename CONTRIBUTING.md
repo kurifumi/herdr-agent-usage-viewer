@@ -23,7 +23,7 @@ No issue or permission needed. Just send the PR.
 
 ## 💡 Feature requests: open an Issue first
 
-Please describe what you want and why in an [Issue](https://github.com/kurifumi/herdr-agent-usage-viewer/issues).
+Please describe what you want and why in an [Issue](https://github.com/kurifumi/herdr-usage-bar-and-pane/issues).
 It may be picked up, but a request that drifts from the principles above will usually be declined.
 
 ## 🛠️ Sending a PR

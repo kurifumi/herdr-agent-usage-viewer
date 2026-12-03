@@ -1,18 +1,23 @@
-# herdr-agent-usage-viewer
+# Usage Bar & Pane
 
 English | [日本語](README.ja.md)
 
 A [Herdr](https://herdr.dev) mod that keeps your Claude Code and Antigravity usage in the footer.
+Simple by design: a usage bar in your footer, the details in a pane.
 
-![Footer](preview-footer.png)
+![Usage Bar & Pane](preview.png)
+
+<sub>Screenshots use sample values.</sub>
 
 ## ✨ Features
 
 ### 📊 Usage at a glance in the footer
+![Footer](preview-footer.png)
+
 Shows the weekly (Wk) and 5-hour (5h) usage and their reset times, all the time.
 Click the footer to open the **Usage panel** with the details.
 
-<img src="preview.png" alt="Usage panel" width="340">
+<img src="preview-panel.png" alt="Usage panel" width="340">
 
 ### 🎛️ Easy customization from the GUI
 Open the settings with 🔧 in the panel. No files to edit.
@@ -45,7 +50,7 @@ All it takes is copying a folder and adding two entries to your layout.
 Ask an agent in Herdr:
 
 ```
-Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/kurifumi/herdr-agent-usage-viewer
+Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/kurifumi/herdr-usage-bar-and-pane
 ```
 
 Or by hand:
