@@ -37,13 +37,12 @@ import {
   footerProviders,
   parseFooterPrefs,
   setFooterPref,
-  formatFooterReset,
   setFooterField,
   FOOTER_STYLES,
   pieStep,
   filledCells,
   toPercent as toPercentMode,
-  formatCountdown,
+  formatResetLabel,
   RESET_MODES,
   PERCENT_MODES,
   parsePercentMode,
@@ -511,7 +510,8 @@ export default class AgentUsageViewer extends View {
       .border_1()
       .border_color(t.border)
       .child(div().px(10).pt(4).pb(6).text_size(12.8).font_semibold().text_color(t.foreground).child("Display"))
-      .child(this.renderSegmentRow("display-percent", "Percentage", PERCENT_MODES, labels, percentMode(), setPercentMode, t));
+      .child(this.renderSegmentRow("display-percent", "Percentage", PERCENT_MODES, labels, percentMode(), setPercentMode, t))
+      .child(this.renderResetModeRow(t));
   }
 
   // 24×14 switch: green track with the knob right when on, grey with the knob left when off.
@@ -657,7 +657,6 @@ export default class AgentUsageViewer extends View {
       .border_color(t.border)
       .child(div().px(10).pt(4).pb(6).text_size(12.8).font_semibold().text_color(t.foreground).child("Footer"))
       .child(this.renderStyleRow(t))
-      .child(this.renderResetModeRow(t))
       .child(div().h(1).mx(10).my(4).bg(t.border))
       .child(row("weekly", "show", "7d (weekly limit)", false))
       .child(row("weekly", "label", "Label (7d:)", true))
@@ -736,13 +735,9 @@ export default class AgentUsageViewer extends View {
     const prefs = footerPrefs();
     const pctText = (pct) => (pct === null ? (store.loading ? "…" : "--%") : `${pct}%`);
     // One window: "7d:" + bar, then the percentage and reset label if switched on.
-    const part = (tag, bucket, pref, withDate) => {
+    const part = (tag, bucket, pref) => {
       const pct = toPercent(bucket);
-      const reset = !pref.reset
-        ? null
-        : prefs.resetMode === "countdown"
-          ? formatCountdown(bucket?.resetTime)
-          : formatFooterReset(bucket?.resetTime, withDate);
+      const reset = pref.reset ? formatResetLabel(bucket, prefs.resetMode) : null;
       return h_flex()
         .gap(4)
         .items_center()
@@ -755,8 +750,8 @@ export default class AgentUsageViewer extends View {
         .when(Boolean(reset), (el) => el.child(div().text_size(10.5).text_color(t.dim).child(`(${reset})`)));
     };
     const parts = [];
-    if (prefs.weekly.show) parts.push(part("7d", weekly, prefs.weekly, true));
-    if (prefs.fiveHour.show) parts.push(part("5h", fiveHour, prefs.fiveHour, false));
+    if (prefs.weekly.show) parts.push(part("7d", weekly, prefs.weekly));
+    if (prefs.fiveHour.show) parts.push(part("5h", fiveHour, prefs.fiveHour));
     // Last refresh failed: dim the numbers and mark them, so old values never pass as current.
     return parts
       .reduce(
@@ -987,7 +982,8 @@ export default class AgentUsageViewer extends View {
     const pct = live ? toPercent(bucket) : null;
     const mode = percentMode();
     const pace = live ? paceFraction(bucket) : null;
-    const left = live ? formatCountdown(bucket.resetTime) : null;
+    // Same Reset setting (Clock / Countdown) as the footer.
+    const left = live ? formatResetLabel(bucket, footerPrefs().resetMode) : null;
     const reset = formatDetailReset(bucket.resetTime);
     const tip = [pct === null ? "--%" : `${pct}% ${mode === "used" ? "used" : "left"}`, reset && `resets ${reset}`]
       .filter(Boolean)
@@ -1011,7 +1007,7 @@ export default class AgentUsageViewer extends View {
           .text_color(barColor(pct, t))
           .child(pct === null ? "--%" : `${pct}%`),
       )
-      .child(div().w(52).flex_none().text_right().text_size(11).text_color(t.dim).child(left ?? "--"));
+      .child(div().w(66).flex_none().text_right().text_size(11).text_color(t.dim).child(left ?? "--"));
   }
 
   // Thin bar; the tick marks how much of the window has passed (where usage would be at an even pace).

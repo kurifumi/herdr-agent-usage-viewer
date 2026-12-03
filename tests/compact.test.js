@@ -38,3 +38,15 @@ test("paceFraction: 枠の長さかリセット時刻が不明なら null", () =
   assert.equal(paceFraction({ window: "monthly", resetTime: "2026-12-04T00:00:00+09:00" }, now), null);
   assert.equal(paceFraction({ window: "5h", resetTime: null }, now), null);
 });
+
+test("formatResetLabel: Clock は 5h が時刻だけ、それ以外は日付付き。Countdown は残り時間", async () => {
+  const { formatResetLabel } = await import("../mods/agent-usage-viewer/model.js");
+  const now = new Date("2026-12-03T22:00:00+09:00");
+  const five = { window: "5h", resetTime: "2026-12-04T00:20:00+09:00" };
+  const week = { window: "weekly", resetTime: "2026-12-08T23:00:00+09:00" };
+  assert.equal(formatResetLabel(five, "clock", now), "00:20");
+  assert.equal(formatResetLabel(week, "clock", now), "12/8 23:00");
+  assert.equal(formatResetLabel(five, "countdown", now), "2h 20m");
+  assert.equal(formatResetLabel(week, "countdown", now), "5d 1h");
+  assert.equal(formatResetLabel({ window: "5h", resetTime: null }, "clock", now), null);
+});

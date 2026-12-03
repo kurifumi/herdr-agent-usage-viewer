@@ -393,7 +393,7 @@ export function setFooterField(prefs, key, value) {
   return { ...prefs, [key]: value };
 }
 
-/** How the footer shows a reset: the clock time ("23:00", "12/8 23:00") or the time left ("5d 0h"). */
+/** How resets show in the footer and the panel: the clock time ("23:00", "12/8 23:00") or the time left ("5d 0h"). Stored in the footer prefs. */
 export const RESET_MODES = ["clock", "countdown"];
 
 /** Percentages show what is used ("9% used") or what is left ("91% left"); panel and footer alike. */
@@ -484,4 +484,13 @@ export function paceFraction(bucket, now = new Date()) {
   const reset = bucket?.resetTime ? new Date(bucket.resetTime).getTime() : NaN;
   if (!len || !Number.isFinite(reset)) return null;
   return Math.max(0, Math.min(1, 1 - (reset - now.getTime()) / len));
+}
+
+/**
+ * Reset label shared by the footer and the panel (Reset setting): "clock" shows "00:20" for a
+ * 5-hour window and "12/8 23:00" for longer ones; "countdown" shows the time left ("5d 1h").
+ */
+export function formatResetLabel(bucket, mode, now = new Date()) {
+  if (mode === "countdown") return formatCountdown(bucket?.resetTime, now);
+  return formatFooterReset(bucket?.resetTime, bucket?.window !== "5h");
 }
