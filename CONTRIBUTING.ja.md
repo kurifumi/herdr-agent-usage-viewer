@@ -28,7 +28,7 @@ Issue や事前の相談は不要です。そのまま PR を出してくださ�
 
 ## 🛠️ PR の出し方
 
-- `main` からブランチを切って PR を出してください。`main` は保護されていて、CI（`npm test`）の通過が必要です。
+- `main` からブランチを切って PR を出してください。PR テンプレートのチェックリストも埋めてください。`main` は保護されていて、CI（`npm test`）の通過が必要です。
 - PR のタイトルは [Conventional Commits](https://www.conventionalcommits.org/ja/) の形式（`feat: …`、`fix: …`、`docs: …`）で書いてください。PR は Squash でマージされ、タイトルがそのまま CHANGELOG の 1 行になります。
 - `model.js` のロジックを変えるときは、`tests/` のテストも追加・更新してください。
 

@@ -28,7 +28,7 @@ It may be picked up, but a request that drifts from the principles above will us
 
 ## 🛠️ Sending a PR
 
-- Branch off `main` and open a PR. `main` is protected: CI (`npm test`) must pass.
+- Branch off `main` and open a PR, filling in the checklist of the PR template. `main` is protected: CI (`npm test`) must pass.
 - Write the PR title in [Conventional Commits](https://www.conventionalcommits.org/) style (`feat: …`, `fix: …`, `docs: …`). PRs are squash-merged, and the title becomes the CHANGELOG entry.
 - Add or update tests in `tests/` for logic in `model.js`.
 
