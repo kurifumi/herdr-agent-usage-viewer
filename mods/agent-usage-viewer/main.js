@@ -58,6 +58,7 @@ import {
   MOD_NAME,
   isBucketLive,
   rowLabel,
+  orderBuckets,
   paceFraction,
 } from "./model.js";
 
@@ -247,6 +248,12 @@ function togglePanel() {
     run("layout.select", { stack: t.stack, child: t.child });
     run("layout.show", { id: t.panel });
   } else openOverlay({ mod: MOD_NAME, kind: "popup", width: 450, height: 480, props: { detail: true } });
+}
+
+/** Hides the docked panel this view sits in (the panel's close button). */
+function hidePanel() {
+  const t = panelToggle(layout());
+  if (t.action === "hide") run("layout.hide", { id: t.panel });
 }
 
 function resolveMode(p) {
@@ -658,8 +665,8 @@ export default class AgentUsageViewer extends View {
       .child(div().px(10).pt(4).pb(6).text_size(12.8).font_semibold().text_color(t.foreground).child("Footer"))
       .child(this.renderStyleRow(t))
       .child(div().h(1).mx(10).my(4).bg(t.border))
-      .child(row("weekly", "show", "7d (weekly limit)", false))
-      .child(row("weekly", "label", "Label (7d:)", true))
+      .child(row("weekly", "show", "Wk (weekly limit)", false))
+      .child(row("weekly", "label", "Label (Wk:)", true))
       .child(row("weekly", "percent", "Percentage", true))
       .child(row("weekly", "reset", "Reset date & time", true))
       .child(div().h(1).mx(10).my(4).bg(t.border))
@@ -734,7 +741,7 @@ export default class AgentUsageViewer extends View {
     const { weekly, fiveHour, stale } = footerView({ usage, error });
     const prefs = footerPrefs();
     const pctText = (pct) => (pct === null ? (store.loading ? "…" : "--%") : `${pct}%`);
-    // One window: "7d:" + bar, then the percentage and reset label if switched on.
+    // One window: "Wk:" / "5h:" + gauge, then the percentage and reset label if switched on.
     const part = (tag, bucket, pref) => {
       const pct = toPercent(bucket);
       const reset = pref.reset ? formatResetLabel(bucket, prefs.resetMode) : null;
@@ -750,7 +757,7 @@ export default class AgentUsageViewer extends View {
         .when(Boolean(reset), (el) => el.child(div().text_size(10.5).text_color(t.dim).child(`(${reset})`)));
     };
     const parts = [];
-    if (prefs.weekly.show) parts.push(part("7d", weekly, prefs.weekly));
+    if (prefs.weekly.show) parts.push(part("Wk", weekly, prefs.weekly));
     if (prefs.fiveHour.show) parts.push(part("5h", fiveHour, prefs.fiveHour));
     // Last refresh failed: dim the numbers and mark them, so old values never pass as current.
     return parts
@@ -838,9 +845,14 @@ export default class AgentUsageViewer extends View {
           if (error && watched) rows.push(this.errorBanner(errorText(id, error), t));
           // Paused: only the heading row (name … switch); the last values are hidden.
           if (watched) {
-            (usage?.groups ?? []).forEach((g, gi) => {
-              for (const b of g.buckets ?? []) rows.push(this.renderUsageRow(b, g, gi, t));
-            });
+            // Several groups (Antigravity): a small subheading per group, its windows under it.
+            const groups = usage?.groups ?? [];
+            for (const g of groups) {
+              if (groups.length > 1) {
+                rows.push(div().pt(4).text_size(11).font_medium().text_color(t.muted).child(g.name || "Models"));
+              }
+              for (const b of orderBuckets(g.buckets)) rows.push(this.renderUsageRow(b, g, t));
+            }
             if (!error && !usage?.groups?.length) {
               rows.push(
                 div()
@@ -923,7 +935,7 @@ export default class AgentUsageViewer extends View {
                   .text_color(this.showSettings ? t.foreground : t.muted),
               ),
           )
-          .when(!asPanel && Boolean(p?.overlay), (el) =>
+          .when(asPanel || Boolean(p?.overlay), (el) =>
             el.child(
               div()
                 .id("agy-detail-close")
@@ -936,7 +948,8 @@ export default class AgentUsageViewer extends View {
                 .cursor_pointer()
                 .text_color(t.dim)
                 .hover((s) => s.bg(t.hover).text_color(t.foreground))
-                .on_click(() => closeOverlay(p.overlay))
+                .tooltip("Close")
+                .on_click(() => (asPanel ? hidePanel() : closeOverlay(p.overlay)))
                 .child(svg(`mods/${MOD_NAME}/close.svg`).size(12)),
             ),
           ),
@@ -977,7 +990,7 @@ export default class AgentUsageViewer extends View {
 
   // One window per row: label | bar (with the pace mark) | percentage | time left.
   // Hover shows the full reading and the reset date.
-  renderUsageRow(bucket, group, groupIndex, t) {
+  renderUsageRow(bucket, group, t) {
     const live = isBucketLive(bucket);
     const pct = live ? toPercent(bucket) : null;
     const mode = percentMode();
@@ -995,7 +1008,7 @@ export default class AgentUsageViewer extends View {
       .gap(10)
       .items_center()
       .tooltip(tip)
-      .child(div().w(116).flex_none().truncate().text_size(12).text_color(t.foreground).child(rowLabel(bucket, group, groupIndex)))
+      .child(div().w(92).flex_none().truncate().text_size(12).text_color(t.foreground).child(rowLabel(bucket)))
       .child(this.renderPaceBar(pct, pace === null ? null : mode === "used" ? pace : 1 - pace, t))
       .child(
         div()

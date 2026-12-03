@@ -9,7 +9,7 @@ Claude Code と Antigravity の使用量を、[Herdr](https://herdr.dev) のフ�
 ## ✨ 特長
 
 ### 📊 フッターで使用量がひと目でわかる
-7 日枠（7d）と 5 時間枠（5h）の使用率、リセット時刻を常に表示します。
+週枠（Wk）と 5 時間枠（5h）の使用率、リセット時刻を常に表示します。
 フッターをクリックすると、詳細を見られる **Usage パネル**が開きます。
 
 <img src="preview.png" alt="Usage パネル" width="340">
