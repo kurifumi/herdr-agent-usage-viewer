@@ -9,7 +9,7 @@ A [Herdr](https://herdr.dev) mod that keeps your Claude Code and Antigravity usa
 ## ✨ Features
 
 ### 📊 Usage at a glance in the footer
-Shows the 7-day (7d) and 5-hour (5h) usage and their reset times, all the time.
+Shows the weekly (Wk) and 5-hour (5h) usage and their reset times, all the time.
 Click the footer to open the **Usage panel** with the details.
 
 <img src="preview.png" alt="Usage panel" width="340">

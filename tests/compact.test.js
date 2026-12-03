@@ -11,10 +11,33 @@ test("rowLabel: Claude は 5-hour / Weekly / Weekly · <モデル>", () => {
   assert.equal(rowLabel({ window: "weekly", name: "Current week (Fable)" }, cc, 0), "Weekly · Fable");
 });
 
-test("rowLabel: 2 つ目以降のグループは「 · グループ名」（末尾の models は省く）", () => {
+test("rowLabel: グループ名は付けない（グループは小見出しで表す）", () => {
   assert.equal(rowLabel({ window: "weekly", name: "Weekly Limit" }, g("Gemini Models"), 0), "Weekly");
   assert.equal(rowLabel({ window: "5h", name: "Five Hour Limit" }, g("Gemini Models"), 0), "5-hour");
-  assert.equal(rowLabel({ window: "weekly", name: "Weekly Limit" }, g("Claude and GPT models"), 1), "Weekly · Claude and GPT");
+  assert.equal(rowLabel({ window: "weekly", name: "Weekly Limit" }, g("Claude and GPT models"), 1), "Weekly");
+});
+
+test("orderBuckets: Weekly を先、5-hour を後に（同じ枠どうしは元の順）", async () => {
+  const { orderBuckets } = await import("../mods/agent-usage-viewer/model.js");
+  const ids = (bs) => orderBuckets(bs).map((b) => b.id);
+  assert.deepEqual(
+    ids([{ id: "s", window: "5h" }, { id: "w", window: "weekly" }, { id: "f", window: "weekly" }]),
+    ["w", "f", "s"],
+  );
+  assert.deepEqual(ids([{ id: "m", window: "monthly" }, { id: "s", window: "5h" }, { id: "w", window: "weekly" }]), ["w", "s", "m"]);
+});
+
+test("orderBuckets: モデル別の枠（Current week (Fable)）は一番下に", async () => {
+  const { orderBuckets } = await import("../mods/agent-usage-viewer/model.js");
+  const ids = (bs) => orderBuckets(bs).map((b) => b.id);
+  assert.deepEqual(
+    ids([
+      { id: "s", window: "5h", name: "Current session" },
+      { id: "w", window: "weekly", name: "Current week (all models)" },
+      { id: "f", window: "weekly", name: "Current week (Fable)" },
+    ]),
+    ["w", "s", "f"],
+  );
 });
 
 test("rowLabel: 知らない枠は名前、名前もなければ枠の文字", () => {
