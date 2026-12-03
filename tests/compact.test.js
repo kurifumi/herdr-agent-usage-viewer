@@ -1,0 +1,40 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { rowLabel, paceFraction } from "../mods/agent-usage-viewer/model.js";
+
+const g = (name) => ({ name, buckets: [] });
+
+test("rowLabel: Claude は 5-hour / Weekly / Weekly · <モデル>", () => {
+  const cc = g("Claude Code");
+  assert.equal(rowLabel({ window: "5h", name: "Current session" }, cc, 0), "5-hour");
+  assert.equal(rowLabel({ window: "weekly", name: "Current week (all models)" }, cc, 0), "Weekly");
+  assert.equal(rowLabel({ window: "weekly", name: "Current week (Fable)" }, cc, 0), "Weekly · Fable");
+});
+
+test("rowLabel: 2 つ目以降のグループは「 · グループ名」（末尾の models は省く）", () => {
+  assert.equal(rowLabel({ window: "weekly", name: "Weekly Limit" }, g("Gemini Models"), 0), "Weekly");
+  assert.equal(rowLabel({ window: "5h", name: "Five Hour Limit" }, g("Gemini Models"), 0), "5-hour");
+  assert.equal(rowLabel({ window: "weekly", name: "Weekly Limit" }, g("Claude and GPT models"), 1), "Weekly · Claude and GPT");
+});
+
+test("rowLabel: 知らない枠は名前、名前もなければ枠の文字", () => {
+  assert.equal(rowLabel({ window: "monthly", name: "Monthly Limit" }, g("X"), 0), "Monthly Limit");
+  assert.equal(rowLabel({ window: "monthly", name: "" }, g("X"), 0), "monthly");
+});
+
+test("paceFraction: 枠の期間のうち経過した割合（0〜1）", () => {
+  const now = new Date("2026-12-03T22:00:00+09:00");
+  // 5h window resetting in 2.5h: half elapsed.
+  assert.equal(paceFraction({ window: "5h", resetTime: "2026-12-04T00:30:00+09:00" }, now), 0.5);
+  // 7d window resetting in 7d: nothing elapsed.
+  assert.equal(paceFraction({ window: "weekly", resetTime: "2026-12-10T22:00:00+09:00" }, now), 0);
+  // Past the reset: clamped to 1; further than the window: clamped to 0.
+  assert.equal(paceFraction({ window: "5h", resetTime: "2026-12-03T21:00:00+09:00" }, now), 1);
+  assert.equal(paceFraction({ window: "5h", resetTime: "2026-12-05T00:00:00+09:00" }, now), 0);
+});
+
+test("paceFraction: 枠の長さかリセット時刻が不明なら null", () => {
+  const now = new Date("2026-12-03T22:00:00+09:00");
+  assert.equal(paceFraction({ window: "monthly", resetTime: "2026-12-04T00:00:00+09:00" }, now), null);
+  assert.equal(paceFraction({ window: "5h", resetTime: null }, now), null);
+});

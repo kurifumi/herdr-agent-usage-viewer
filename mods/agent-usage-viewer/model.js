@@ -461,3 +461,27 @@ export function isDue(lastAt, intervalMs, now) {
 export function pollDue({ lastRoundAt, oldestFetchedAt, intervalMs, now }) {
   return isDue(Math.max(lastRoundAt || 0, oldestFetchedAt || 0), intervalMs, now);
 }
+
+/**
+ * Panel row label: "5-hour" / "Weekly", plus " · <qualifier>" for a model-specific window
+ * ("Current week (Fable)") or a group after the first ("Claude and GPT models").
+ */
+export function rowLabel(bucket, group, groupIndex) {
+  const base =
+    bucket?.window === "5h" ? "5-hour" : bucket?.window === "weekly" ? "Weekly" : bucket?.name || bucket?.window || "";
+  const parts = [base];
+  const model = /\(([^)]+)\)/.exec(bucket?.name ?? "")?.[1];
+  if (model && !/^all models$/i.test(model)) parts.push(model);
+  if (groupIndex > 0 && group?.name) parts.push(group.name.replace(/\s+models?$/i, ""));
+  return parts.join(" · ");
+}
+
+const WINDOW_MS = { "5h": 5 * 3_600_000, weekly: 7 * 86_400_000 };
+
+/** How much of the bucket's window has passed (0–1), for the pace mark; null if unknown. */
+export function paceFraction(bucket, now = new Date()) {
+  const len = WINDOW_MS[bucket?.window];
+  const reset = bucket?.resetTime ? new Date(bucket.resetTime).getTime() : NaN;
+  if (!len || !Number.isFinite(reset)) return null;
+  return Math.max(0, Math.min(1, 1 - (reset - now.getTime()) / len));
+}

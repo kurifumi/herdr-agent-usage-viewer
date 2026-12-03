@@ -58,6 +58,8 @@ import {
   normalizeUsage,
   MOD_NAME,
   isBucketLive,
+  rowLabel,
+  paceFraction,
 } from "./model.js";
 
 // The poll timer ticks this often and refreshes once the chosen interval has passed.
@@ -815,7 +817,8 @@ export default class AgentUsageViewer extends View {
       .flex_1()
       .min_h(0)
       .overflow_y_scrollbar()
-      .p(12)
+      .px(12)
+      .py(10)
       .gap(10)
       .when(ids.length === 0, (el) =>
         el.child(
@@ -832,25 +835,30 @@ export default class AgentUsageViewer extends View {
         ),
       )
       .children(
-        ids.flatMap((id) => {
+        ids.flatMap((id, i) => {
           const { usage, error } = store.byProvider[id] ?? {};
           const watched = isWatched(id);
-          const parts = [this.renderProviderHeader(id, t, ids)];
-          if (error && watched) parts.push(this.errorBanner(errorText(id, error), t));
+          const section = v_flex().flex_none().gap(2).child(this.renderProviderHeader(id, t, ids));
+          const rows = [];
+          if (error && watched) rows.push(this.errorBanner(errorText(id, error), t));
           // Paused: only the heading row (name … switch); the last values are hidden.
-          if (!watched) return parts;
-          for (const g of usage?.groups ?? []) parts.push(this.renderGroup(g, t));
-          if (!error && !usage?.groups?.length) {
-            parts.push(
-              div()
-                .flex_none()
-                .p(12)
-                .text_size(12)
-                .text_color(t.dim)
-                .child(`${PROVIDERS[id].label}: ${store.loading ? "Fetching usage…" : "No usage data yet."}`),
-            );
+          if (watched) {
+            (usage?.groups ?? []).forEach((g, gi) => {
+              for (const b of g.buckets ?? []) rows.push(this.renderUsageRow(b, g, gi, t));
+            });
+            if (!error && !usage?.groups?.length) {
+              rows.push(
+                div()
+                  .py(4)
+                  .text_size(12)
+                  .text_color(t.dim)
+                  .child(store.loading ? "Fetching usage…" : "No usage data yet."),
+              );
+            }
           }
-          return parts;
+          // Providers are separated by a thin line instead of cards.
+          const divider = div().flex_none().h(1).bg(t.border);
+          return [...(i > 0 ? [divider] : []), section.children(rows)];
         }),
       );
 
@@ -972,99 +980,66 @@ export default class AgentUsageViewer extends View {
       .when(fillW > 0, (el) => el.child(div().h(6).w(fillW).rounded(3).bg(barColor(pct, t))));
   }
 
-  renderWideProgressBar(pct, t) {
+  // One window per row: label | bar (with the pace mark) | percentage | time left.
+  // Hover shows the full reading and the reset date.
+  renderUsageRow(bucket, group, groupIndex, t) {
+    const live = isBucketLive(bucket);
+    const pct = live ? toPercent(bucket) : null;
+    const mode = percentMode();
+    const pace = live ? paceFraction(bucket) : null;
+    const left = live ? formatCountdown(bucket.resetTime) : null;
+    const reset = formatDetailReset(bucket.resetTime);
+    const tip = [pct === null ? "--%" : `${pct}% ${mode === "used" ? "used" : "left"}`, reset && `resets ${reset}`]
+      .filter(Boolean)
+      .join(" · ");
+    return h_flex()
+      .id(`usage-row-${group?.name ?? ""}-${bucket.id || bucket.name}`)
+      .flex_none()
+      .h(24)
+      .gap(10)
+      .items_center()
+      .tooltip(tip)
+      .child(div().w(116).flex_none().truncate().text_size(12).text_color(t.foreground).child(rowLabel(bucket, group, groupIndex)))
+      .child(this.renderPaceBar(pct, pace === null ? null : mode === "used" ? pace : 1 - pace, t))
+      .child(
+        div()
+          .w(38)
+          .flex_none()
+          .text_right()
+          .text_size(12)
+          .font_semibold()
+          .text_color(barColor(pct, t))
+          .child(pct === null ? "--%" : `${pct}%`),
+      )
+      .child(div().w(52).flex_none().text_right().text_size(11).text_color(t.dim).child(left ?? "--"));
+  }
+
+  // Thin bar; the tick marks how much of the window has passed (where usage would be at an even pace).
+  renderPaceBar(pct, mark, t) {
     const clamped = pct === null ? 0 : Math.max(0, Math.min(100, pct));
     return div()
-      .w_full()
-      .h(7)
-      .rounded(4)
-      .bg(t.border)
-      .overflow_hidden()
-      .when(clamped > 0, (el) => el.child(div().h(7).w(`${clamped}%`).rounded(4).bg(barColor(pct, t))));
-  }
-
-  renderBucket(bucket, t) {
-    // Past its reset time the cached value is no longer true (same rule as the footer).
-    const pct = isBucketLive(bucket) ? toPercent(bucket) : null;
-    const resetStr = formatDetailReset(bucket.resetTime);
-    const modeSuffix = percentMode() === "used" ? "used" : "left";
-    const pctLabel = pct === null ? "--%" : `${pct}% ${modeSuffix}`;
-    const windowTag = bucket.window === "weekly" ? "7d" : bucket.window === "5h" ? "5h" : bucket.window;
-    const title = bucket.name || (bucket.window === "weekly" ? "Weekly Limit" : "Five Hour Limit");
-    return v_flex()
-      .gap(4)
+      .flex_1()
+      .min_w(40)
+      .h(10)
+      .relative()
       .child(
-        h_flex()
-          .items_center()
-          .gap(6)
-          .when(Boolean(windowTag), (el) =>
-            el.child(
-              div()
-                .flex_none()
-                .px(5)
-                .py(1)
-                .rounded(4)
-                .bg(t.raised)
-                .text_size(10.5)
-                .font_semibold()
-                .text_color(t.muted)
-                .child(windowTag),
-            ),
-          )
-          .child(div().flex_1().min_w(0).truncate().text_size(12).font_medium().text_color(t.foreground).child(title))
-          .child(
-            div()
-              .flex_none()
-              .text_size(12)
-              .font_semibold()
-              .text_color(barColor(pct, t))
-              .child(pctLabel),
-          ),
+        div()
+          .absolute()
+          .top(2)
+          .left(0)
+          .w_full()
+          .h(6)
+          .rounded(3)
+          .bg(t.border)
+          .overflow_hidden()
+          .when(clamped > 0, (el) => el.child(div().h(6).w(`${clamped}%`).rounded(3).bg(barColor(pct, t)))),
       )
-      .child(this.renderWideProgressBar(pct, t))
-      .when(Boolean(resetStr), (el) =>
-        el.child(
-          h_flex()
-            .items_center()
-            .justify_between()
-            .text_size(10.8)
-            .text_color(t.dim)
-            .child("Resets")
-            .child(div().text_color(t.muted).child(resetStr)),
-        ),
-      )
-      .when(Boolean(bucket.description), (el) =>
-        el.child(div().text_size(11).text_color(t.muted).child(bucket.description)),
+      .when(mark !== null, (el) =>
+        el.child(div().absolute().top(0).left(`${Math.round(mark * 1000) / 10}%`).w(2).h(10).rounded(1).bg(t.foreground).opacity(0.75)),
       );
   }
 
-  renderGroup(group, t) {
-    const buckets = group.buckets ?? [];
-    return v_flex()
-      .flex_none()
-      .p(10)
-      .gap(8)
-      .rounded(8)
-      .bg(t.surface)
-      .border_1()
-      .border_color(t.border)
-      .child(
-        v_flex()
-          .gap(3)
-          .child(div().text_size(12.8).font_semibold().text_color(t.foreground).child(group.name || "Models"))
-          .when(Boolean(group.description), (el) =>
-            el.child(div().text_size(11).text_color(t.dim).child(group.description)),
-          ),
-      )
-      .children(
-        buckets.map((bucket, idx) =>
-          v_flex()
-            .gap(8)
-            .when(idx > 0, (el) => el.child(div().h(1).w_full().bg(t.border)))
-            .child(this.renderBucket(bucket, t)),
-        ),
-      );
-  }
+
 
   renderStatusBar() {
     const t = theme();
