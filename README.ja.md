@@ -1,0 +1,107 @@
+# herdr-agent-usage-viewer
+
+[English](README.md) | 日本語
+
+Claude Code と Antigravity の使用量を、[Herdr](https://herdr.dev) のフッターに常に表示する Mod です。
+
+![フッター](preview-footer.png)
+
+## ✨ 特長
+
+### 📊 フッターで使用量がひと目でわかる
+7 日枠（7d）と 5 時間枠（5h）の使用率、リセット時刻を常に表示します。
+フッターをクリックすると、詳細を見られる **Usage パネル**が開きます。
+
+<img src="preview.png" alt="Usage パネル" width="340">
+
+### 🎛️ GUI でかんたんカスタマイズ
+パネルの 🔧 から設定画面を開けます。ファイル編集は不要です。
+
+- 表示項目の ON/OFF
+- 表示スタイル（横棒 / 円 / ドット / 文字 / なし）
+- 使用率 ⇄ 残量、時刻 ⇄ 残り時間
+- 更新間隔（30 秒〜30 分）
+- 監視の一時停止、表示順
+
+<img src="preview-settings.png" alt="設定画面" width="340">
+
+### 🧩 Herdr 本体はそのまま
+Herdr 本体と標準 Mod のファイルは変更しません。
+やることは「フォルダのコピー」と「レイアウトへの 2 か所の追記」だけです。
+
+> 💡 フッターは標準のステータスバーを、この Mod 版に差し替えて表示します（標準と同じ内容も表示します）。
+
+## 📋 必要なもの
+
+- [Herdr](https://herdr.dev)
+- 次の CLI のどちらか（または両方）。ログイン済みであること。
+  - `claude`: サブスクリプションでログインしていること（API キーでは表示できません）
+  - `agy`
+
+## 🚀 導入
+
+### 1. Mod をコピー
+
+Herdr のエージェントに頼む場合:
+
+```
+Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/kurifumi/herdr-agent-usage-viewer
+```
+
+手動の場合:
+
+```sh
+cp -r mods/agent-usage-viewer ~/.config/herdr-app/mods/
+```
+
+> ⚠️ シンボリックリンクではなく、コピーしてください（変更が反映されなくなります）。
+
+### 2. レイアウトに追記
+
+自分用のレイアウト（例: `~/.config/herdr-app/layouts/my-main.json`）に、次の 2 か所を書き加えます。
+
+**右パネル**: `panel-body` の `children` に追加
+
+```json
+{ "id": "usage", "type": "block", "content": { "mod": "agent-usage-viewer", "props": { "panel": true } } }
+```
+
+**フッター**: `status` ブロックを置き換え
+
+```json
+{ "id": "status", "type": "block", "content": { "mod": "agent-usage-viewer", "props": { "mode": "status-bar" } }, "size": { "px": 28 } }
+```
+
+### 🗑️ 元に戻すとき
+
+1. `usage` ブロックを消し、`status` ブロックの `content` を元の値（標準なら `{ "mod": "workspace-status" }`）に戻します。
+2. `~/.config/herdr-app/mods/agent-usage-viewer` を消します。
+
+## ⚙️ 設定ファイル（省略可）
+
+表示する CLI を固定したいときは、`~/.config/herdr-app/mods/agent-usage-viewer/config.json` を作ります。
+
+```json
+{ "providers": ["claude", "antigravity"] }
+```
+
+ファイルがなければ、インストール済みの CLI を自動で表示します。
+
+## 🔒 実行するコマンド
+
+この Mod は、次のコマンドを定期的に実行して使用量を読み取ります。ネットワーク通信は各 CLI の中だけで行います。
+
+- `claude -p /usage --output-format json --no-session-persistence --strict-mcp-config --setting-sources ""`
+- `agy -p /usage --output-format json`
+
+## 🛠️ 開発
+
+```sh
+npm test   # Node 22 以降
+```
+
+細かい仕様は [RECIPE.md](RECIPE.md) にまとめています。
+
+## 📄 ライセンス
+
+[MIT](LICENSE)

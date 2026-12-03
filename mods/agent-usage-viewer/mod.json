@@ -1,0 +1,38 @@
+{
+  "place": "none",
+  "palette": [
+    {
+      "title": "Toggle Usage panel",
+      "command": "agent-usage-viewer.toggle-panel",
+      "words": "usage quota limit claude anthropic agy antigravity panel"
+    },
+    {
+      "title": "Agent Usage Viewer",
+      "command": "mod.open",
+      "args": {
+        "name": "agent-usage-viewer"
+      },
+      "words": "usage quota limit claude anthropic agy antigravity popup"
+    },
+    {
+      "title": "Usage: Pause Claude Code",
+      "command": "agent-usage-viewer.pause-claude",
+      "words": "usage pause stop watch claude"
+    },
+    {
+      "title": "Usage: Resume Claude Code",
+      "command": "agent-usage-viewer.resume-claude",
+      "words": "usage resume start watch claude"
+    },
+    {
+      "title": "Usage: Pause Antigravity",
+      "command": "agent-usage-viewer.pause-antigravity",
+      "words": "usage pause stop watch agy antigravity"
+    },
+    {
+      "title": "Usage: Resume Antigravity",
+      "command": "agent-usage-viewer.resume-antigravity",
+      "words": "usage resume start watch agy antigravity"
+    }
+  ]
+}
