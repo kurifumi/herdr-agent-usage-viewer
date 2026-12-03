@@ -8,7 +8,7 @@ Thanks for your interest! 🙌
 
 This mod sticks to three things:
 
-1. 📊 **Show usage in the footer and the Usage panel.**
+1. 📊 **Show usage clearly in the footer and the Usage panel.**
 2. 🧩 **Never modify Herdr itself.** (No changes to Herdr or its built-in mods.)
 3. 🎛️ **Every setting can be changed from the GUI.** (No editing files or constants.)
 
