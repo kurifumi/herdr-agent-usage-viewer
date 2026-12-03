@@ -188,22 +188,35 @@ function restoreCache() {
   }
 }
 
-/** Runs one provider's CLI (PATH first, then ~/.local/bin). */
-async function runProvider(id) {
-  const p = PROVIDERS[id];
+/** Runs a CLI from PATH, then from ~/.local/bin. Resolves { res } or { status: "missing" | "failed" }. */
+async function execCli(bin, args) {
   const opts = { timeout: EXEC_TIMEOUT_MS };
-  let res;
   try {
-    res = await exec(p.bin, p.args, opts);
+    return { res: await exec(bin, args, opts) };
   } catch (first) {
     // Only retry at ~/.local/bin when the program was not found; a timeout is a failed fetch.
     if (classifyExecError(first) !== "missing") return { status: "failed" };
     try {
-      res = await exec(`${home()}/.local/bin/${p.bin}`, p.args, opts);
+      return { res: await exec(`${home()}/.local/bin/${bin}`, args, opts) };
     } catch (second) {
       return { status: classifyExecError(second) };
     }
   }
+}
+
+/** Providers whose `detect` CLI was found once; checked again only until it is found. */
+const detected = new Set();
+
+/** Runs one provider's CLI. A provider with `detect` counts as missing while that CLI is not installed. */
+async function runProvider(id) {
+  const p = PROVIDERS[id];
+  if (p.detect && !detected.has(id)) {
+    const found = await execCli(p.detect, ["--version"]);
+    if (found.status === "missing") return { status: "missing" };
+    detected.add(id);
+  }
+  const { res, status } = await execCli(p.bin, p.args);
+  if (!res) return { status };
   const usage = res.code === 0 ? normalizeUsage(p.parse(res.stdout)) : null;
   return usage ? { status: "ok", usage } : { status: "failed" };
 }
@@ -215,9 +228,18 @@ function popupTitle() {
   return ids.length === 1 ? `${PROVIDERS[ids[0]].label} Usage` : "Agent Usage";
 }
 
+/** A provider's icon: a picture, or a one-colour glyph (`tint`) drawn in the text colour. */
+function providerIcon(id, size, t) {
+  const p = PROVIDERS[id];
+  return p.tint ? svg(p.icon).size(size).flex_none().text_color(t.foreground) : image(p.icon).w(size).h(size).flex_none();
+}
+
+/** Footer tag per window. */
+const FOOTER_TAGS = { weekly: "Wk", fiveHour: "5h", monthly: "Mo" };
+
 function errorText(id, error) {
   const p = PROVIDERS[id];
-  if (error === "missing") return `${p.label}: CLI not found (${p.bin})`;
+  if (error === "missing") return `${p.label}: CLI not found (${p.detect ? `${p.detect} / ${p.bin}` : p.bin})`;
   return `${p.label}: Failed to refresh usage. Showing cached values.`;
 }
 
@@ -415,7 +437,7 @@ export default class AgentUsageViewer extends View {
 
   headerIcon(t) {
     const ids = shownProviders();
-    if (ids.length === 1) return image(PROVIDERS[ids[0]].icon).w(15).h(15).flex_none();
+    if (ids.length === 1) return providerIcon(ids[0], 15, t);
     return svg(`mods/${MOD_NAME}/usage.svg`).size(15).flex_none().text_color(t.muted);
   }
 
@@ -673,7 +695,12 @@ export default class AgentUsageViewer extends View {
       .child(row("fiveHour", "show", "5h (session limit)", false))
       .child(row("fiveHour", "label", "Label (5h:)", true))
       .child(row("fiveHour", "percent", "Percentage", true))
-      .child(row("fiveHour", "reset", "Reset time", true));
+      .child(row("fiveHour", "reset", "Reset time", true))
+      .child(div().h(1).mx(10).my(4).bg(t.border))
+      .child(row("monthly", "show", "Mo (monthly limit)", false))
+      .child(row("monthly", "label", "Label (Mo:)", true))
+      .child(row("monthly", "percent", "Percentage", true))
+      .child(row("monthly", "reset", "Reset date & time", true));
   }
 
   // ↑ / ↓: change the display order (panel, footer and popup follow it).
@@ -709,7 +736,7 @@ export default class AgentUsageViewer extends View {
       .px(2)
       .gap(7)
       .items_center()
-      .child(image(PROVIDERS[id].icon).w(14).h(14).flex_none())
+      .child(providerIcon(id, 14, t))
       .child(div().text_size(12.5).font_semibold().text_color(t.foreground).child(PROVIDERS[id].label))
       .when(!on, (el) =>
         el.child(div().text_size(11).text_color(t.dim).child("Paused")),
@@ -734,14 +761,15 @@ export default class AgentUsageViewer extends View {
 
   renderProviderPill(id, t) {
     const { usage, error } = store.byProvider[id] ?? {};
-    const icon = image(PROVIDERS[id].icon).w(13).h(13).flex_none();
+    const icon = providerIcon(id, 13, t);
     if (error === "missing") {
       return h_flex().gap(6).items_center().child(icon).child(div().text_color(t.dim).child("not installed"));
     }
-    const { weekly, fiveHour, stale } = footerView({ usage, error });
+    const view = footerView({ usage, error });
+    const { stale } = view;
     const prefs = footerPrefs();
     const pctText = (pct) => (pct === null ? (store.loading ? "…" : "--%") : `${pct}%`);
-    // One window: "Wk:" / "5h:" + gauge, then the percentage and reset label if switched on.
+    // One window: "Wk:" / "5h:" / "Mo:" + gauge, then the percentage and reset label if switched on.
     const part = (tag, bucket, pref) => {
       const pct = toPercent(bucket);
       const reset = pref.reset ? formatResetLabel(bucket, prefs.resetMode) : null;
@@ -756,9 +784,10 @@ export default class AgentUsageViewer extends View {
         )
         .when(Boolean(reset), (el) => el.child(div().text_size(10.5).text_color(t.dim).child(`(${reset})`)));
     };
-    const parts = [];
-    if (prefs.weekly.show) parts.push(part("Wk", weekly, prefs.weekly));
-    if (prefs.fiveHour.show) parts.push(part("5h", fiveHour, prefs.fiveHour));
+    // Only the windows this provider has (Copilot: monthly; Claude / Antigravity: weekly and 5h).
+    const parts = PROVIDERS[id].windows
+      .filter((win) => prefs[win].show)
+      .map((win) => part(FOOTER_TAGS[win], view[win], prefs[win]));
     // Last refresh failed: dim the numbers and mark them, so old values never pass as current.
     return parts
       .reduce(
@@ -832,7 +861,7 @@ export default class AgentUsageViewer extends View {
             .child(
               store.loading || store.detecting
                 ? "Fetching usage…"
-                : "No agent CLI found (claude / agy). See README to configure providers.",
+                : "No agent CLI found (claude / agy / copilot). See README to configure providers.",
             ),
         ),
       )

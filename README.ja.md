@@ -2,7 +2,7 @@
 
 [English](README.md) | 日本語
 
-Claude Code と Antigravity の使用量を、[Herdr](https://herdr.dev) のフッターに常に表示する Mod です。
+Claude Code・Antigravity・GitHub Copilot の使用量を、[Herdr](https://herdr.dev) のフッターに常に表示する Mod です。
 フッターにバー、詳細はパネルに。それだけのシンプルな作りです。
 
 ![Usage Bar & Pane](preview.png)
@@ -14,7 +14,7 @@ Claude Code と Antigravity の使用量を、[Herdr](https://herdr.dev) のフ�
 ### 📊 フッターで使用量がひと目でわかる
 ![フッター](preview-footer.png)
 
-週枠（Wk）と 5 時間枠（5h）の使用率、リセット時刻を常に表示します。
+週枠（Wk）と 5 時間枠（5h）、Copilot は月間枠（Mo）の使用率とリセット時刻を常に表示します。
 フッターをクリックすると、詳細を見られる **Usage パネル**が開きます。
 
 <img src="preview-panel.png" alt="Usage パネル" width="340">
@@ -39,9 +39,10 @@ Herdr 本体と標準 Mod のファイルは変更しません。
 ## 📋 必要なもの
 
 - [Herdr](https://herdr.dev)
-- 次の CLI のどちらか（または両方）。ログイン済みであること。
+- 次の CLI のいずれか（複数可）。ログイン済みであること。
   - `claude`: サブスクリプションでログインしていること（API キーでは表示できません）
   - `agy`
+  - `copilot`: [GitHub CLI](https://cli.github.com)（`gh`）も必要です。同じ GitHub アカウントでログインしてください
 
 ## 🚀 導入
 
@@ -87,7 +88,7 @@ cp -r mods/agent-usage-viewer ~/.config/herdr-app/mods/
 表示する CLI を固定したいときは、`~/.config/herdr-app/mods/agent-usage-viewer/config.json` を作ります。
 
 ```json
-{ "providers": ["claude", "antigravity"] }
+{ "providers": ["claude", "antigravity", "copilot"] }
 ```
 
 ファイルがなければ、インストール済みの CLI を自動で表示します。
@@ -98,6 +99,9 @@ cp -r mods/agent-usage-viewer ~/.config/herdr-app/mods/
 
 - `claude -p /usage --output-format json --no-session-persistence --strict-mcp-config --setting-sources ""`
 - `agy -p /usage --output-format json`
+- `copilot --version`（Copilot CLI があるかの確認。最初の 1 回だけ）、続けて `gh api /copilot_internal/user`
+
+> ⚠️ Copilot CLI はセッションを始めずに使用量を出す方法がないため、プレミアムリクエストの枠（Copilot の `/usage` の「Plan」）を `gh` 経由で GitHub から読み取ります。この取得先は公開 API ではないため、GitHub 側の変更で動かなくなる可能性があります。プレミアムリクエストは消費しません。
 
 ## 🛠️ 開発
 
