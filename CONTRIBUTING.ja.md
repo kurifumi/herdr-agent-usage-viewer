@@ -34,6 +34,9 @@ Issue や事前の相談は不要です。そのまま PR を出してくださ�
 
 ### エージェントを追加するとき
 
-- `mods/agent-usage-viewer/model.js` の `PROVIDERS` に、実行する CLI、引数、出力の読み取り処理を追加します。
+- `mods/agent-usage-viewer/model.js` で、次の 2 つを行います。
+  - `PROVIDERS` に、実行する CLI、引数、出力の読み取り処理、アイコンを追加します。
+  - `PROVIDER_ORDER` に ID を追加します。ここに入っていないと、自動判定で実行されず、一時停止の設定とキャッシュも無視されます。
+- `mods/agent-usage-viewer/mod.json` の `palette` に、`Usage: Pause <名前>` / `Usage: Resume <名前>` を追加します。
 - その CLI の実際の出力例を `tests/fixtures/` に置き（個人情報は消してください）、読み取り処理のテストを書きます。
 - `README.md` と `README.ja.md`（必要なもの・実行するコマンド）、`RECIPE.md` を更新します。

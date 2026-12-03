@@ -34,6 +34,9 @@ It may be picked up, but a request that drifts from the principles above will us
 
 ### Adding an agent
 
-- Add an entry to `PROVIDERS` in `mods/agent-usage-viewer/model.js`: the CLI to run, its arguments and a parser.
+- In `mods/agent-usage-viewer/model.js`:
+  - add an entry to `PROVIDERS`: the CLI to run, its arguments, a parser and an icon;
+  - add its id to `PROVIDER_ORDER`. Without it, auto-detection skips the agent, and its pause switch and cache are ignored.
+- Add `Usage: Pause <Label>` / `Usage: Resume <Label>` to the `palette` in `mods/agent-usage-viewer/mod.json`.
 - Add a sample of the CLI's real output to `tests/fixtures/` (remove anything personal) and tests for the parser.
 - Update `README.md` and `README.ja.md` (requirements and the commands it runs) and `RECIPE.md`.
