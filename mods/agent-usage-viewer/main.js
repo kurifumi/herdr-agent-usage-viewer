@@ -250,6 +250,12 @@ function togglePanel() {
   } else openOverlay({ mod: MOD_NAME, kind: "popup", width: 450, height: 480, props: { detail: true } });
 }
 
+/** Hides the docked panel this view sits in (the panel's close button). */
+function hidePanel() {
+  const t = panelToggle(layout());
+  if (t.action === "hide") run("layout.hide", { id: t.panel });
+}
+
 function resolveMode(p) {
   if (p?.detail || p?.overlay) return "popup";
   if (p?.mode === "status-bar") return "status-bar";
@@ -929,7 +935,7 @@ export default class AgentUsageViewer extends View {
                   .text_color(this.showSettings ? t.foreground : t.muted),
               ),
           )
-          .when(!asPanel && Boolean(p?.overlay), (el) =>
+          .when(asPanel || Boolean(p?.overlay), (el) =>
             el.child(
               div()
                 .id("agy-detail-close")
@@ -942,7 +948,8 @@ export default class AgentUsageViewer extends View {
                 .cursor_pointer()
                 .text_color(t.dim)
                 .hover((s) => s.bg(t.hover).text_color(t.foreground))
-                .on_click(() => closeOverlay(p.overlay))
+                .tooltip("Close")
+                .on_click(() => (asPanel ? hidePanel() : closeOverlay(p.overlay)))
                 .child(svg(`mods/${MOD_NAME}/close.svg`).size(12)),
             ),
           ),
