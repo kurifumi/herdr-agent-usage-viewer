@@ -40,3 +40,6 @@ It may be picked up, but a request that drifts from the principles above will us
 - Add `Usage: Pause <Label>` / `Usage: Resume <Label>` to the `palette` in `mods/agent-usage-viewer/mod.json`.
 - Add a sample of the CLI's real output to `tests/fixtures/` (remove anything personal) and tests for the parser.
 - Update `README.md` and `README.ja.md` (requirements and the commands it runs) and `RECIPE.md`.
+- 📸 **Attach screenshots to the PR (required).** The maintainer may not have that agent, so screenshots are the only way to see it working. Include:
+  - the footer showing the new agent's usage;
+  - the Usage panel showing its card(s).
