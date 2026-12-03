@@ -205,7 +205,7 @@ const USAGE_ARGS = ["-p", "/usage", "--output-format", "json"];
 export const PROVIDERS = {
   claude: {
     id: "claude",
-    label: "Claude Code",
+    label: "Claude",
     icon: "icons/claude.svg",
     bin: "claude",
     // No session file, and no user hooks, plugins or MCP servers started on every poll.
@@ -393,7 +393,7 @@ export function setFooterField(prefs, key, value) {
   return { ...prefs, [key]: value };
 }
 
-/** How the footer shows a reset: the clock time ("23:00", "12/8 23:00") or the time left ("5d 0h"). */
+/** How resets show in the footer and the panel: the clock time ("23:00", "12/8 23:00") or the time left ("5d 0h"). Stored in the footer prefs. */
 export const RESET_MODES = ["clock", "countdown"];
 
 /** Percentages show what is used ("9% used") or what is left ("91% left"); panel and footer alike. */
@@ -460,4 +460,37 @@ export function isDue(lastAt, intervalMs, now) {
  */
 export function pollDue({ lastRoundAt, oldestFetchedAt, intervalMs, now }) {
   return isDue(Math.max(lastRoundAt || 0, oldestFetchedAt || 0), intervalMs, now);
+}
+
+/**
+ * Panel row label: "5-hour" / "Weekly", plus " · <qualifier>" for a model-specific window
+ * ("Current week (Fable)") or a group after the first ("Claude and GPT models").
+ */
+export function rowLabel(bucket, group, groupIndex) {
+  const base =
+    bucket?.window === "5h" ? "5-hour" : bucket?.window === "weekly" ? "Weekly" : bucket?.name || bucket?.window || "";
+  const parts = [base];
+  const model = /\(([^)]+)\)/.exec(bucket?.name ?? "")?.[1];
+  if (model && !/^all models$/i.test(model)) parts.push(model);
+  if (groupIndex > 0 && group?.name) parts.push(group.name.replace(/\s+models?$/i, ""));
+  return parts.join(" · ");
+}
+
+const WINDOW_MS = { "5h": 5 * 3_600_000, weekly: 7 * 86_400_000 };
+
+/** How much of the bucket's window has passed (0–1), for the pace mark; null if unknown. */
+export function paceFraction(bucket, now = new Date()) {
+  const len = WINDOW_MS[bucket?.window];
+  const reset = bucket?.resetTime ? new Date(bucket.resetTime).getTime() : NaN;
+  if (!len || !Number.isFinite(reset)) return null;
+  return Math.max(0, Math.min(1, 1 - (reset - now.getTime()) / len));
+}
+
+/**
+ * Reset label shared by the footer and the panel (Reset setting): "clock" shows "00:20" for a
+ * 5-hour window and "12/8 23:00" for longer ones; "countdown" shows the time left ("5d 1h").
+ */
+export function formatResetLabel(bucket, mode, now = new Date()) {
+  if (mode === "countdown") return formatCountdown(bucket?.resetTime, now);
+  return formatFooterReset(bucket?.resetTime, bucket?.window !== "5h");
 }
