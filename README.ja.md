@@ -1,18 +1,23 @@
-# herdr-agent-usage-viewer
+# Usage Bar & Pane
 
 [English](README.md) | 日本語
 
 Claude Code と Antigravity の使用量を、[Herdr](https://herdr.dev) のフッターに常に表示する Mod です。
+フッターにバー、詳細はパネルに。それだけのシンプルな作りです。
 
-![フッター](preview-footer.png)
+![Usage Bar & Pane](preview.png)
+
+<sub>画像の数値はサンプルです。</sub>
 
 ## ✨ 特長
 
 ### 📊 フッターで使用量がひと目でわかる
+![フッター](preview-footer.png)
+
 週枠（Wk）と 5 時間枠（5h）の使用率、リセット時刻を常に表示します。
 フッターをクリックすると、詳細を見られる **Usage パネル**が開きます。
 
-<img src="preview.png" alt="Usage パネル" width="340">
+<img src="preview-panel.png" alt="Usage パネル" width="340">
 
 ### 🎛️ GUI でかんたんカスタマイズ
 パネルの 🔧 から設定画面を開けます。ファイル編集は不要です。
@@ -45,7 +50,7 @@ Herdr 本体と標準 Mod のファイルは変更しません。
 Herdr のエージェントに頼む場合:
 
 ```
-Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/kurifumi/herdr-agent-usage-viewer
+Read ~/.config/herdr-app/AGENTS.md, then add this mod: https://github.com/kurifumi/herdr-usage-bar-and-pane
 ```
 
 手動の場合:

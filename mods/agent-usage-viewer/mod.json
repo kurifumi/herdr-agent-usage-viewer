@@ -7,7 +7,7 @@
       "words": "usage quota limit claude anthropic agy antigravity panel"
     },
     {
-      "title": "Agent Usage Viewer",
+      "title": "Usage Bar & Pane",
       "command": "mod.open",
       "args": {
         "name": "agent-usage-viewer"
