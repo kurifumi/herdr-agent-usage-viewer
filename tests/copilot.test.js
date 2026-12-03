@@ -98,3 +98,12 @@ test("PROVIDERS.copilot: gh で取得し、copilot CLI があるときだけ表�
   assert.deepEqual(PROVIDERS.antigravity.windows, ["weekly", "fiveHour"]);
   assert.deepEqual(PROVIDER_ORDER, ["claude", "antigravity", "copilot"]);
 });
+
+test("parseCopilotUsage: プレミアム枠が欠けている・形が違う・残量を出せない応答は null（失敗扱いでキャッシュを残す）", () => {
+  const parse = (o) => parseCopilotUsage(JSON.stringify(o));
+  assert.equal(parse({ quota_snapshots: {} }), null);
+  assert.equal(parse({ quota_snapshots: { premium_interactions: null } }), null);
+  assert.equal(parse({ quota_snapshots: { premium_interactions: "x" } }), null);
+  assert.equal(parse({ quota_snapshots: { premium_interactions: { unlimited: false } } }), null);
+  assert.equal(parse({ quota_snapshots: { premium_interactions: { unlimited: false, remaining: 5, entitlement: 0 } } }), null);
+});

@@ -70,15 +70,19 @@ export function parseCopilotUsage(stdout) {
   const data = parseJsonAfterNoise(stdout);
   const snapshots = data?.quota_snapshots;
   if (!snapshots || typeof snapshots !== "object") return null;
+  // A missing or unreadable quota is a failed fetch (null), so cached values are kept.
+  // Only an explicitly unlimited quota is a successful result with no rows.
   const q = snapshots.premium_interactions;
+  if (!q || typeof q !== "object") return null;
   const buckets = [];
-  if (q && q.unlimited !== true) {
+  if (q.unlimited !== true) {
     const remaining =
-      typeof q.percent_remaining === "number"
+      typeof q.percent_remaining === "number" && Number.isFinite(q.percent_remaining)
         ? q.percent_remaining / 100
-        : typeof q.remaining === "number" && q.entitlement > 0
+        : typeof q.remaining === "number" && typeof q.entitlement === "number" && q.entitlement > 0
           ? q.remaining / q.entitlement
           : null;
+    if (remaining === null) return null;
     buckets.push({
       id: "copilot-monthly",
       name: "Monthly",
