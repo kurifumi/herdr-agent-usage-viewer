@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/kurifumi/herdr-usage-bar-and-pane/compare/v0.3.0...v0.4.0) (2026-12-03)
+
+
+### Features
+
+* support GitHub Copilot ([#7](https://github.com/kurifumi/herdr-usage-bar-and-pane/issues/7)) ([5cec765](https://github.com/kurifumi/herdr-usage-bar-and-pane/commit/5cec765de0be0155ee40ee0e8a0ea9104e4e12cc))
+
 ## [0.3.0](https://github.com/kurifumi/herdr-usage-bar-and-pane/compare/v0.2.0...v0.3.0) (2026-12-03)
 
 
