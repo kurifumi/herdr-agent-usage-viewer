@@ -102,6 +102,10 @@ npm test   # Node 22 以降
 
 細かい仕様は [RECIPE.md](RECIPE.md) にまとめています。
 
+## 🤝 コントリビューション
+
+エージェントへの対応と不具合の修正は、PR を歓迎します。機能の要望は、まず Issue を立ててください。詳しくは [CONTRIBUTING.ja.md](CONTRIBUTING.ja.md) を見てください。
+
 ## 📄 ライセンス
 
 [MIT](LICENSE)

@@ -102,6 +102,10 @@ npm test   # Node 22 or later
 
 The detailed spec is in [RECIPE.md](RECIPE.md).
 
+## 🤝 Contributing
+
+Agent support and bug fixes are welcome as PRs. For feature requests, open an Issue first. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## 📄 License
 
 [MIT](LICENSE)
